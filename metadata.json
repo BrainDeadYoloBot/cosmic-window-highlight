@@ -1,7 +1,7 @@
 {
   "uuid": "cosmic-window-highlight@braindeadyolobot",
   "name": "COSMIC Window Highlight",
-  "description": "Highlights the active window and Overview preview using the system accent color.",
+  "description": "Highlights the active window and Overview preview using your system accent color.\n\nFeatures:\n• Tracks the system accent color automatically\n• Customizable border thickness, corner radius, and fade-in animation\n• Dynamic Overview border thickness that scales with window count\n• Smart edge-flush detection for tiled and maximized windows",
   "settings-schema": "org.gnome.shell.extensions.cosmic-window-highlight",
   "shell-version": [
     "48",

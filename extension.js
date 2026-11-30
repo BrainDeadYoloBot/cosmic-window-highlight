@@ -31,49 +31,48 @@ export default class CosmicWindowHighlightExtension extends Extension {
         this._border = this._createBorder();
         this._trackedWindow = null;
         this._trackedActor = null;
-        this._windowSignals = [];
-        this._actorSignals = [];
 
-        this._signals = [
-            [this._settings, this._settings.connect('changed::border-thickness', () => {
+        this._settings.connectObject(
+            'changed::border-thickness', () => {
                 this._borderThickness = this._settings.get_int('border-thickness');
                 this._applyBorder();
-            })],
-            [this._settings, this._settings.connect('changed::highlight-maximized', () => {
+            },
+            'changed::highlight-maximized', () => {
                 this._highlightMaximized = this._settings.get_boolean('highlight-maximized');
                 this._applyBorder();
-            })],
-            [this._settings, this._settings.connect('changed::animation-duration', () => {
+            },
+            'changed::animation-duration', () => {
                 this._animationDuration = this._settings.get_int('animation-duration');
-            })],
-            [this._settings, this._settings.connect('changed::border-radius', () => {
+            },
+            'changed::border-radius', () => {
                 this._borderRadius = this._settings.get_int('border-radius');
                 this._applyBorder();
-            })],
-            [this._settings, this._settings.connect('changed::dynamic-overview', () => {
+            },
+            'changed::dynamic-overview', () => {
                 this._dynamicOverviewThickness = this._settings.get_boolean('dynamic-overview');
-            })],
-            [global.display, global.display.connect('notify::focus-window', () => {
-                this._onFocusChanged();
-            })],
-            [Main.overview, Main.overview.connect('showing', () => {
-                this._applyBorder();
-            })],
-            [Main.overview, Main.overview.connect('shown', () => {
-                this._applyBorder();
-            })],
-            [Main.overview, Main.overview.connect('hidden', () => {
-                this._onFocusChanged();
-            })],
-        ];
+            },
+            this
+        );
+
+        global.display.connectObject(
+            'notify::focus-window', () => this._onFocusChanged(),
+            this
+        );
+
+        Main.overview.connectObject(
+            'showing', () => this._applyBorder(),
+            'shown', () => this._applyBorder(),
+            'hidden', () => this._onFocusChanged(),
+            this
+        );
 
         this._onFocusChanged();
     }
 
     disable() {
-        for (const [obj, id] of this._signals)
-            obj.disconnect(id);
-        this._signals = [];
+        this._settings?.disconnectObject(this);
+        global.display.disconnectObject(this);
+        Main.overview.disconnectObject(this);
 
         this._detachWindow();
 
@@ -92,10 +91,10 @@ export default class CosmicWindowHighlightExtension extends Extension {
             can_focus: false,
             visible: false,
         });
-        border.connect('destroy', () => {
+        border.connectObject('destroy', () => {
             if (this._border === border)
                 this._border = null;
-        });
+        }, this);
         return border;
     }
 
@@ -129,24 +128,25 @@ export default class CosmicWindowHighlightExtension extends Extension {
             this._border = this._createBorder();
 
         this._trackedWindow = win;
-        this._windowSignals = [
-            win.connect('position-changed', () => this._applyBorder()),
-            win.connect('size-changed', () => this._applyBorder()),
-            win.connect('notify::fullscreen', () => this._applyBorder()),
-            win.connect('notify::maximized-horizontally', () => this._applyBorder()),
-            win.connect('notify::maximized-vertically', () => this._applyBorder()),
-            win.connect('unmanaging', () => this._detachWindow()),
-        ];
+        win.connectObject(
+            'position-changed', () => this._applyBorder(),
+            'size-changed', () => this._applyBorder(),
+            'notify::fullscreen', () => this._applyBorder(),
+            'notify::maximized-horizontally', () => this._applyBorder(),
+            'notify::maximized-vertically', () => this._applyBorder(),
+            'unmanaging', () => this._detachWindow(),
+            this
+        );
 
         this._trackedActor = actor;
-        this._actorSignals = [
-            actor.connect('notify::mapped', () => this._applyBorder()),
-            actor.connect('destroy', () => {
-                this._actorSignals = [];
+        actor.connectObject(
+            'notify::mapped', () => this._applyBorder(),
+            'destroy', () => {
                 this._trackedActor = null;
                 this._detachWindow();
-            }),
-        ];
+            },
+            this
+        );
 
         actor.add_child(this._border);
         this._applyBorder();
@@ -154,16 +154,12 @@ export default class CosmicWindowHighlightExtension extends Extension {
 
     _detachWindow() {
         if (this._trackedWindow) {
-            for (const id of this._windowSignals)
-                this._trackedWindow.disconnect(id);
-            this._windowSignals = [];
+            this._trackedWindow.disconnectObject(this);
             this._trackedWindow = null;
         }
 
         if (this._trackedActor) {
-            for (const id of this._actorSignals)
-                this._trackedActor.disconnect(id);
-            this._actorSignals = [];
+            this._trackedActor.disconnectObject(this);
             this._trackedActor = null;
         }
 
@@ -260,7 +256,7 @@ export default class CosmicWindowHighlightExtension extends Extension {
             width,
             height,
             thickness: px,
-            radius
+            radius,
         } = this._computeBorderGeometry(this._trackedWindow, inOverview);
         this._border.set_position(x, y);
         this._border.set_size(width, height);
