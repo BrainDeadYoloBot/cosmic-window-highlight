@@ -250,6 +250,7 @@ export default class CosmicWindowHighlightExtension extends Extension {
             return;
         }
 
+        parent?.set_child_above_sibling(this._border, null);
         const {
             x,
             y,
