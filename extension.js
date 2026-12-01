@@ -101,24 +101,24 @@ export default class CosmicWindowHighlightExtension extends Extension {
     _onFocusChanged() {
         const focusWin = global.display.focus_window;
 
-        if (!focusWin && (Main.overview.visible || Main.overview.animationInProgress)) {
-            this._applyBorder();
-            return;
+        // Active window in overview
+        if (!focusWin) {
+            if (Main.overview.visible || Main.overview.animationInProgress || this._trackedWindow?.appears_focused) {
+                this._applyBorder();
+                return;
+            }
         }
 
         const win = focusWin && HIGHLIGHTABLE_TYPES.has(focusWin.get_window_type())
             ? focusWin
             : null;
 
-        if (win === this._trackedWindow) {
-            this._applyBorder();
+        // not a real window or same window
+        if (!win || win === this._trackedWindow)
             return;
-        }
 
+        // mew window focused
         this._detachWindow();
-
-        if (!win)
-            return;
 
         const actor = win.get_compositor_private();
         if (!actor)
